@@ -3,7 +3,7 @@ name: Build patched Go master branch for tests
 on:
   workflow_dispatch:
   schedule:
-    - cron: '10 14 1,16 * *'
+    - cron: '10 14 * * 5'
   push:
     branches:
       - build
