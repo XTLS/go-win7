@@ -119,9 +119,9 @@ index 9a782c5d5d8218..d089c859e9c381 100644
  		_p0 = &buf[0]
  	}
 -	r1, _, e1 := syscall.SyscallN(procProcessPrng.Addr(), uintptr(unsafe.Pointer(_p0)), uintptr(len(buf)))
--	if r1 == 0 {
+-	if uint32(r1) == 0 {
 +	r1, _, e1 := syscall.SyscallN(procBCryptGenRandom.Addr(), uintptr(hAlgorithm), uintptr(unsafe.Pointer(_p0)), uintptr(uint32(len(buf))), uintptr(BCRYPT_USE_SYSTEM_PREFERRED_RNG))
-+	if r1 != 0 {
++	if uint32(r1) != 0 {
  		err = errnoErr(e1)
  	}
  	return
@@ -435,9 +435,9 @@ index c1e24efa594c1d..fc40aaa4da3e0d 100644
  	parentProcess := p
  	if sys.ParentProcess != 0 {
 @@ -429,7 +439,15 @@ func StartProcess(argv0 string, argv []string, attr *ProcAttr) (pid int, handle
- 	fd := make([]Handle, len(attr.Files))
- 	for i := range attr.Files {
- 		if attr.Files[i] > 0 {
+ 		// If sys.Console is set, must not pass handles for StdInput, StdOutput, StdErr.
+ 		// To avoid os/exec needing to know this, we just ignore the actual files passed when sys.Console != 0.
+ 		if sys.Console == 0 && attr.Files[i] > 0 {
 -			err := DuplicateHandle(p, Handle(attr.Files[i]), parentProcess, &fd[i], 0, true, DUPLICATE_SAME_ACCESS)
 +			destinationProcessHandle := parentProcess
 +
