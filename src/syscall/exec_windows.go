@@ -551,7 +551,7 @@ func StartProcess(argv0 string, argv []string, attr *ProcAttr) (pid int, handle 
 		}
 	}
 
-	+	if sys.Desktop != "" && !isNotWindowsNTTen {
+	if sys.Desktop != "" && !isNotWindowsNTTen {
 		wdesk, err := UTF16PtrFromString(sys.Desktop)
 		if err != nil {
 			return 0, 0, err
