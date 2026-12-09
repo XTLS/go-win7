@@ -435,6 +435,17 @@ func StartProcess(argv0 string, argv []string, attr *ProcAttr) (pid int, handle 
 		}
 	}
 
+	maj, min, build := getNtVersionInfo()
+	isWindowsLegacy := (maj < 6) || (maj == 6 && min <= 1 && build <= 7602)
+	isNotWindowsNTTen := maj < 10
+	// NT kernel handles are divisible by 4, with the bottom 3 bits left as
+	// a tag. The fully set tag correlates with the types of handles we're
+	// concerned about here.  Except, the kernel will interpret some
+	// special handle values, like -1, -2, and so forth, so kernelbase.dll
+	// checks to see that those bottom three bits are checked, but that top
+	// bit is not checked.
+	isLegacyWindowsConsoleHandle := func(handle Handle) bool { return isWindowsLegacy && handle&0x10000003 == 3 }
+
 	p, _ := GetCurrentProcess()
 	parentProcess := p
 	if sys.ParentProcess != 0 {
@@ -444,8 +455,16 @@ func StartProcess(argv0 string, argv []string, attr *ProcAttr) (pid int, handle 
 	for i := range attr.Files {
 		// If sys.Console is set, must not pass handles for StdInput, StdOutput, StdErr.
 		// To avoid os/exec needing to know this, we just ignore the actual files passed when sys.Console != 0.
-		if sys.Console == 0 && attr.Files[i] > 0 {
-			err := DuplicateHandle(p, Handle(attr.Files[i]), parentProcess, &fd[i], 0, true, DUPLICATE_SAME_ACCESS)
+		if (sys.Console == 0 || isNotWindowsNTTen) && attr.Files[i] > 0 {
+			destinationProcessHandle := parentProcess
+
+			// On Legacy Windows, console handles aren't real handles, and can only be duplicated
+			// into the current process, not a parent one, which amounts to the same thing.
+			if parentProcess != p && isLegacyWindowsConsoleHandle(Handle(attr.Files[i])) {
+				destinationProcessHandle = p
+			}
+
+			err := DuplicateHandle(p, Handle(attr.Files[i]), destinationProcessHandle, &fd[i], 0, true, DUPLICATE_SAME_ACCESS)
 			if err != nil {
 				return 0, 0, err
 			}
@@ -453,9 +472,12 @@ func StartProcess(argv0 string, argv []string, attr *ProcAttr) (pid int, handle 
 		}
 	}
 
-	// Note: process attributes are documented at
-	// https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute
-	procAttrList, err := newProcThreadAttributeList(10)
+	procAttrList, err := newProcThreadAttributeList(2)
+	if !isWindowsLegacy {
+		// Note: process attributes are documented at
+		// https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute
+		procAttrList, err = newProcThreadAttributeList(10)
+	}
 	if err != nil {
 		return 0, 0, err
 	}
@@ -478,6 +500,14 @@ func StartProcess(argv0 string, argv []string, attr *ProcAttr) (pid int, handle 
 	si.StdErr = fd[2]
 
 	fd = append(fd, sys.AdditionalInheritedHandles...)
+
+	// On Legacy Windows, console handles aren't real handles, so don't pass them
+	// through to PROC_THREAD_ATTRIBUTE_HANDLE_LIST.
+	for i := range fd {
+		if isLegacyWindowsConsoleHandle(fd[i]) {
+			fd[i] = 0
+		}
+	}
 
 	// The presence of a NULL handle in the list is enough to cause PROC_THREAD_ATTRIBUTE_HANDLE_LIST
 	// to treat the entire list as empty, so remove NULL handles.
@@ -505,14 +535,14 @@ func StartProcess(argv0 string, argv []string, attr *ProcAttr) (pid int, handle 
 		return 0, 0, err
 	}
 
-	if len(sys.Jobs) > 0 {
+	if len(sys.Jobs) > 0 && !isNotWindowsNTTen {
 		err = procAttrList.update(_PROC_THREAD_ATTRIBUTE_JOB_LIST, unsafe.Pointer(unsafe.SliceData(sys.Jobs)), uintptr(len(sys.Jobs))*unsafe.Sizeof(Handle(0)))
 		if err != nil {
 			return 0, 0, err
 		}
 	}
 
-	if sys.Console != 0 {
+	if sys.Console != 0 && !isNotWindowsNTTen {
 		// Note: You'd expect this to be &sys.Console, but sys.Console is correct.
 		// Windows APIs are not always consistent!
 		err = procAttrList.update(_PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE, unsafe.Pointer(sys.Console), unsafe.Sizeof(sys.Console))
@@ -521,7 +551,7 @@ func StartProcess(argv0 string, argv []string, attr *ProcAttr) (pid int, handle 
 		}
 	}
 
-	if sys.Desktop != "" {
+	+	if sys.Desktop != "" && !isNotWindowsNTTen {
 		wdesk, err := UTF16PtrFromString(sys.Desktop)
 		if err != nil {
 			return 0, 0, err
@@ -529,7 +559,7 @@ func StartProcess(argv0 string, argv []string, attr *ProcAttr) (pid int, handle 
 		si.Desktop = wdesk
 	}
 
-	if app := sys.AppContainer; app != nil {
+	if app := sys.AppContainer; app != nil && !isWindowsLegacy {
 		var sc _SECURITY_CAPABILITIES
 		sc.AppContainerSid = app.SID
 		sc.Capabilities = unsafe.Pointer(unsafe.SliceData(app.Capabilities))
@@ -600,3 +630,6 @@ type _SECURITY_CAPABILITIES struct {
 func Exec(argv0 string, argv []string, envv []string) (err error) {
 	return EWINDOWS
 }
+
+//go:linkname getNtVersionInfo
+func getNtVersionInfo() (uint32, uint32, uint32)
