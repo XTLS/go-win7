@@ -414,7 +414,7 @@ index 94e1b29500336e..0405930c172c65 100644
  }
  
 diff --git a/src/syscall/exec_windows.go b/src/syscall/exec_windows.go
-index 3c9f69713895a4..89b31ff357db16 100644
+index 3c9f69713895a4..da5c636b4d930f 100644
 --- a/src/syscall/exec_windows.go
 +++ b/src/syscall/exec_windows.go
 @@ -435,6 +435,17 @@ func StartProcess(argv0 string, argv []string, attr *ProcAttr) (pid int, handle
@@ -441,7 +441,7 @@ index 3c9f69713895a4..89b31ff357db16 100644
  		// To avoid os/exec needing to know this, we just ignore the actual files passed when sys.Console != 0.
 -		if sys.Console == 0 && attr.Files[i] > 0 {
 -			err := DuplicateHandle(p, Handle(attr.Files[i]), parentProcess, &fd[i], 0, true, DUPLICATE_SAME_ACCESS)
-+		if (sys.Console == 0 || isWindowsLegacy) && attr.Files[i] > 0 {
++		if (sys.Console == 0 || isNotWindowsNTTen) && attr.Files[i] > 0 {
 +			destinationProcessHandle := parentProcess
 +
 +			// On Legacy Windows, console handles aren't real handles, and can only be duplicated
