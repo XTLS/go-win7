@@ -1,5 +1,11 @@
 # Patched Go SDK for Windows Server 2008 R2, Windows 7, Windows Server 2012, Windows Server 2012 R2 and Windows 8.1
 
+## IMPORTANT
+
+Migrate to newer operating systems as soon as possible and limit or isolate legacy systems from Internet access. Unsupported legacy systems are vulnerable to security flaw minings.
+
+## Description
+
 This is a patched Go SDK that allows the Go toolchain to run on legacy Windows versions and allows Go binaries built with the patched SDK to target those systems, including **Windows Server 2008 R2 SP1 + Convenience Rollup**, **Windows 7 SP1 + Convenience Rollup**, **Windows Server 2012 with rollups**, **Windows Server 2012 R2 with April 2014 Update (KB2919355)**, and **Windows 8.1 with April 2014 Update (KB2919355)**. Only fixed some incompatible code from [Go](https://github.com/golang/go).
 
 If you need other pre-built binaries that are not found in Release, you can fork and build it freely. For quick download entrance, see [here](#quick-download)

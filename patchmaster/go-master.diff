@@ -423,7 +423,7 @@ index 3c9f69713895a4..89b31ff357db16 100644
  
 +	maj, min, build := getNtVersionInfo()
 +	isWindowsLegacy := (maj < 6) || (maj == 6 && min <= 1 && build <= 7602)
-+	isWindowsNTSix := (maj < 10)
++	isNotWindowsNTTen := maj < 10
 +	// NT kernel handles are divisible by 4, with the bottom 3 bits left as
 +	// a tag. The fully set tag correlates with the types of handles we're
 +	// concerned about here.  Except, the kernel will interpret some
@@ -462,7 +462,7 @@ index 3c9f69713895a4..89b31ff357db16 100644
 -	// https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute
 -	procAttrList, err := newProcThreadAttributeList(10)
 +	procAttrList, err := newProcThreadAttributeList(2)
-+	if !isWindowsNTSix {
++	if !isWindowsLegacy {
 +		// Note: process attributes are documented at
 +		// https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute
 +		procAttrList, err = newProcThreadAttributeList(10)
@@ -490,7 +490,7 @@ index 3c9f69713895a4..89b31ff357db16 100644
  	}
  
 -	if len(sys.Jobs) > 0 {
-+	if len(sys.Jobs) > 0 && !isWindowsNTSix {
++	if len(sys.Jobs) > 0 && !isNotWindowsNTTen {
  		err = procAttrList.update(_PROC_THREAD_ATTRIBUTE_JOB_LIST, unsafe.Pointer(unsafe.SliceData(sys.Jobs)), uintptr(len(sys.Jobs))*unsafe.Sizeof(Handle(0)))
  		if err != nil {
  			return 0, 0, err
@@ -498,7 +498,7 @@ index 3c9f69713895a4..89b31ff357db16 100644
  	}
  
 -	if sys.Console != 0 {
-+	if sys.Console != 0 && !isWindowsNTSix {
++	if sys.Console != 0 && !isNotWindowsNTTen {
  		// Note: You'd expect this to be &sys.Console, but sys.Console is correct.
  		// Windows APIs are not always consistent!
  		err = procAttrList.update(_PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE, unsafe.Pointer(sys.Console), unsafe.Sizeof(sys.Console))
@@ -507,7 +507,7 @@ index 3c9f69713895a4..89b31ff357db16 100644
  	}
  
 -	if sys.Desktop != "" {
-+	if sys.Desktop != "" && !isWindowsNTSix {
++	if sys.Desktop != "" && !isNotWindowsNTTen {
  		wdesk, err := UTF16PtrFromString(sys.Desktop)
  		if err != nil {
  			return 0, 0, err

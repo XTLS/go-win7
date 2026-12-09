@@ -1,5 +1,11 @@
 # 适用于 Windows Server 2008 R2、Windows 7、Windows Server 2012、Windows Server 2012 R2 及 Windows 8.1 的带补丁 Go SDK
 
+## 警告
+
+尽快迁移到新操作系统并限制或隔离老系统的互联网访问。不受支持的系统极易在安全漏洞挖掘大潮中出现事故。
+
+## 说明
+
 该包含补丁的 Go SDK 可本身可以运行于部分到达支持条件的老系统上，并且其编译出来的二进制也可以在受支持的老系统上运行，包含 **Windows Server 2008 R2 SP1 + 便利性汇总更新**、**Windows 7 SP1 + 便利性汇总更新**、**Windows Server 2012 with rollups**、**Windows Server 2012 R2 with April 2014 Update (KB2919355)** 以及 **Windows 8.1 with April 2014 Update (KB2919355)**，仅修复了 [Go](https://github.com/golang/go) 中使其无法在这些操作系统中运行的部分。
 
 该 SDK 可用于构建需要在以上列出的操作系统中运行的 Go 二进制。官方新 SDK 构建的二进制无法在这些操作系统中正常运行。可自由取用该带补丁的 SDK 来构建对应的二进制。
