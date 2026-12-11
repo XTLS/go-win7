@@ -2,7 +2,7 @@
 
 ## IMPORTANT
 
-Migrate to newer operating systems as soon as possible and limit or isolate legacy systems from Internet access. Unsupported legacy systems are vulnerable to security flaw minings.
+Migrate to newer operating systems as soon as possible and limit or isolate legacy systems from Internet access. Unsupported legacy systems are vulnerable to security flaw mining.
 
 ## Description
 
